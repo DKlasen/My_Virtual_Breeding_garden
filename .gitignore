@@ -1,0 +1,47 @@
+# ============================================================================
+# SNAKEMAKE & SYSTEM SPECIFICS
+# ============================================================================
+.snakemake/             # Wichtig! Wird bei Snakemake-Läufen erstellt (locks/temp)
+.git/                   # Git selbst (automatisch ignoriert, aber gut explizit zu machen)
+
+# ============================================================================
+# OUTPUT & QC REPORTS (Sehr große Dateien!)
+# ============================================================================
+Alignment/
+FastQC/                 # FastQC Reports (HTML/ZIP)
+MultiQC/                # MultiQC Reports (HTML/ZIP) - WICHTIG!
+Qualimap/               # Qualimap PDFs/HTML
+Plots_and_Tables/      # Grafiken und Tabellen
+logs/                   # Logdateien
+*.log
+*.pdf
+*.html
+
+# ============================================================================
+# VARIANT CALLING RESULTS (Sehr groß!)
+# ============================================================================
+variant_call_freebayes/ # Große VCF-Dateien
+
+# ============================================================================
+# INPUT DATA & RAW DATA (Rohdaten)
+# ============================================================================
+raw_data/               # Rohdaten FASTQ (meist >1GB)
+Trimmed_data/           # Trimmierte FASTQ
+Ref_genom/              # Referenzgenome (.fasta/.fa.gz)
+
+# ============================================================================
+# DATEIERNTEILUNGEN FÜR GROßE FILES
+# ============================================================================
+*.vcf                   # VCF Dateien
+*.bam
+*.fastq
+*.fq                    # Single-end FASTQ
+*.fq.gz                 # Compressed Single-end FASTQ
+*.fasta
+*.fa
+*.gz                    # Compressed files in general
+*.zip
+*.tar
+*.tgz
+
+# =================================================================
