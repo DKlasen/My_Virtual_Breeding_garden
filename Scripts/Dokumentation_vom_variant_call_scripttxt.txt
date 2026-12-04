@@ -1,0 +1,273 @@
+================================================================================
+DOKUMENTATION: VCF SNP DISTANCE & QUALITY ANALYSIS (vcf_snp_analysis.py)
+================================================================================
+
+1. ALLGEMEINE BESCHREIBUNG DES SKRIPTES
+--------------------------------------------------------------------------------
+Das Skript dient der statistischen Auswertung und Visualisierung von Einzelnukleotid-
+Polymorphismen (SNPs) aus VCF-Dateien (.vcf oder .vcf.gz). Es filtert reine SNPs
+(ohne Insertionen/Deletionen), gruppiert diese nach Probe (Sample_ID) und
+Chromosom (CHROM), wertet verschiedene Qualitäts-Perzentile (Top-N% nach QUAL) aus
+und berechnet sowohl Abstands- als auch Qualitätsmetriken aufeinanderfolgender
+SNPs. Abschließend werden eine CSV-Ergebnistabelle sowie mehrere Grafiken
+erzeugt.
+
+Globale Standardkonfiguration (DEFAULT_CONFIG):
+- project_name: "VCF SNP Distance & Quality Analysis"
+- percentiles:  [1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90]
+- grid_n_cols:  4
+- min_qual:     None
+- min_dp:       None
+- stream_mode:  False
+
+
+1.1 NOTWENDIGE PACKAGES
+--------------------------------------------------------------------------------
+Externe Python-Packages (Installation via pip):
+- pysam      : Effizientes Lesen und Parsen von VCF- / VCF.GZ-Dateien sowie
+               Zugriff auf Header, Samples, Allele, QUAL und INFO/FORMAT-Felder.
+- pandas     : Tabellarische Datenverarbeitung, Gruppierung nach Sample_ID und
+               CHROM, Sortierung sowie CSV-Export.
+- numpy      : Numerische Berechnungen (Positionsdifferenzen, Perzentile,
+               Mittelwert, Median, IQR, Standardabweichung, Min/Max).
+- matplotlib : Erstellung der Übersichtsgrafik, des Multi-Grid-Plots sowie des
+               Facetten-Plots (inkl. PNG-Export).
+- pyyaml     : Laden und Auswerten optionaler YAML-Konfigurationsdateien
+               (Import in Python erfolgt als 'yaml').
+
+Installationsbefehl (Terminal):
+  pip install pysam pandas numpy matplotlib pyyaml
+
+Installationsbefehl (Jupyter Notebook):
+  %pip install pysam pandas numpy matplotlib pyyaml
+
+Zusätzlich verwendete Python-Standardbibliothek (bereits in Python enthalten):
+- argparse   : Verarbeitung von Kommandozeilenargumenten im CLI-Modus (main()).
+- math       : Kaufmännisches/aufrundendes Berechnen von Zeilenanzahlen und
+               Top-N%-Indizes (math.ceil).
+- pathlib    : Plattformunabhängige Pfadverwaltung (Path).
+- typing     : Typannotationen (Dict, List, Optional, Tuple).
+
+
+2. GESAMT-INPUT UND GESAMT-OUTPUT DES SKRIPTES
+--------------------------------------------------------------------------------
+Gesamt-Input:
+- Pflichteingabe: VCF-Datei (.vcf oder .vcf.gz, optional mit .tbi-Index).
+- Optionale Eingaben:
+  * YAML-Konfigurationsdatei (-c / --config) zur Anpassung von Perzentilen,
+    Grid-Spaltenanzahl und Projektnamen.
+  * Ausgabeverzeichnis (-o / --output-dir, Standard: aktuelles Verzeichnis).
+  * Minimaler Qualitäts-Schwellenwert (--min-qual, float).
+  * Minimaler Sequenziertiefen-Schwellenwert (--min-dp, int).
+  * Stream-Modus-Flag (--stream, bool) für sehr große Dateien (> 5 GB).
+
+Beispiel yaml File
+project_name: "VCF SNP Distance & Quality Analysis"
+percentiles: [1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90]
+grid_n_cols: 4
+min_qual: null
+min_dp: null
+stream_mode: false
+
+Gesamt-Output:
+- <project_name>_analysis.csv:
+  CSV-Tabelle mit 20 Spalten (Sample_ID, CHROM, Percentile_Threshold,
+  9 Distanz-Kennzahlen und 8 Qualitäts-Kennzahlen).
+- <project_name>_summary_plot.png:
+  Übersichts-Liniendiagramm (300 DPI) aller Proben/Chromosomen aggregiert über
+  die Perzentil-Schwellenwerte (Distanzen links, QUAL-Scores rechts).
+- <project_name>_grid_plots.png:
+  Multi-Grid-Diagramm (300 DPI) mit einem eigenen Teilplot pro Kombination aus
+  Sample_ID und CHROM.
+- faceted_snp_analysis.png (bei Nutzung der Zusatzfunktion plot_faceted_metrics):
+  Facetten-Raster (300 DPI) mit 3 Zeilen (Mean Quality, SNP-Count, Mean Distance),
+  einer Spalte pro Chromosom und farblicher Trennung der Proben.
+
+
+3. DETAILLIERTE FUNKTIONSDOKUMENTATION
+--------------------------------------------------------------------------------
+
+3.1 load_config(config_path: Optional[Path]) -> Dict
+Zweck:
+  Lädt optionale Konfigurationsparameter aus einer YAML-Datei und führt sie mit
+  den Standardwerten (DEFAULT_CONFIG) zusammen.
+Input:
+  - config_path (Optional[Path]): Pfad zur YAML-Datei oder None.
+Output:
+  - Dict: Konfigurations-Dictionary mit den Schlüsseln 'project_name',
+    'percentiles', 'grid_n_cols', 'min_qual', 'min_dp' und 'stream_mode'.
+
+--------------------------------------------------------------------------------
+
+3.2 is_true_snp(record: pysam.VariantRecord) -> bool
+Zweck:
+  Prüft, ob ein Varianteneintrag aus der VCF-Datei ein echter SNP ist. Indels
+  (Insertionen/Deletionen) und komplexe Varianten werden ausgeschlossen.
+Input:
+  - record (pysam.VariantRecord): Ein einzelner Varianteneintrag aus pysam.
+Output:
+  - bool: True, wenn REF exakt 1 Base lang ist und alle ALT-Allele exakt
+    1 Base lang sind; sonst False.
+
+--------------------------------------------------------------------------------
+
+3.3 passes_optional_filters(record: pysam.VariantRecord,
+                            min_qual: Optional[float],
+                            min_dp: Optional[int]) -> bool
+Zweck:
+  Wendet optionale Mindestgrenzen für Variant-Qualität (QUAL) und Sequenziertiefe
+  (INFO/DP) an.
+Input:
+  - record (pysam.VariantRecord): Zu prüfender Varianteneintrag.
+  - min_qual (Optional[float]): Minimaler QUAL-Wert (None = kein Filter).
+  - min_dp (Optional[int]): Minimaler DP-Wert aus dem INFO-Feld (None = kein Filter).
+Output:
+  - bool: True, wenn alle aktiven Filterkriterien erfüllt sind; sonst False.
+
+--------------------------------------------------------------------------------
+
+3.4 get_active_samples_for_snp(record: pysam.VariantRecord,
+                               header_samples: List[str]) -> List[str]
+Zweck:
+  Ordnet einen SNP den relevanten Proben (Sample_IDs) zu. Bei Multi-Sample-VCFs
+  mit Genotyp-Feld (GT) werden nur Proben ausgewählt, die mindestens ein
+  alternatives Allel (> 0) tragen.
+Input:
+  - record (pysam.VariantRecord): Aktueller SNP-Eintrag.
+  - header_samples (List[str]): Liste aller im VCF-Header definierten Probenamen.
+Output:
+  - List[str]: Liste der aktiven Probenamen. Gibt ['UNKNOWN'] zurück, falls
+    der VCF-Header keine Proben enthält.
+
+--------------------------------------------------------------------------------
+
+3.5 extract_snp_records(vcf_path: Path,
+                        min_qual: Optional[float] = None,
+                        min_dp: Optional[int] = None,
+                        stream_mode: bool = False) -> pd.DataFrame
+Zweck:
+  Öffnet die VCF-Datei mittels pysam.VariantFile, filtert auf echte SNPs sowie
+  optionale QUAL/DP-Grenzen und erzeugt eine tabellarische Rohdatenstruktur.
+Input:
+  - vcf_path (Path): Pfad zur Eingabe-VCF-Datei (.vcf oder .vcf.gz).
+  - min_qual (Optional[float]): Optionaler QUAL-Mindestwert.
+  - min_dp (Optional[int]): Optionaler DP-Mindestwert.
+  - stream_mode (bool): Aktiviert check_iter_size=False für sehr große Dateien.
+Output:
+  - pd.DataFrame: Tabelle mit den 4 Spalten:
+    ['Sample_ID', 'CHROM', 'POS', 'QUAL'].
+
+--------------------------------------------------------------------------------
+
+3.6 compute_distance_metrics(positions: np.ndarray) -> Dict[str, float]
+Zweck:
+  Sortiert die genomischen Positionen einer SNP-Teilmenge aufsteigend und
+  berechnet die Abstände (Differenzen in Basenpaaren) zwischen direkt
+  aufeinanderfolgenden SNPs.
+Input:
+  - positions (np.ndarray): 1D-Array mit ganzzahligen SNP-Positionen (POS).
+Output:
+  - Dict[str, float]: Dictionary mit 9 Kennzahlen (bei < 2 SNPs Count=0, Rest NaN):
+    * Count_SNP_Dist (int): Anzahl der berechneten Abstände (Anzahl SNPs - 1)
+    * Mean_Abstand (float): Arithmetisches Mittel der Abstände (bp)
+    * Median_Abstand (float): Median der Abstände (bp)
+    * Q1_Abstand (float): 25%-Perzentil der Abstände (bp)
+    * Q3_Abstand (float): 75%-Perzentil der Abstände (bp)
+    * IQR_Abstand (float): Interquartilsabstand (Q3 - Q1)
+    * STD_Abstand (float): Stichproben-Standardabweichung (ddof=1)
+    * Min_Abstand (float): Kleinster Abstand (bp)
+    * Max_Abstand (float): Größter Abstand (bp)
+
+--------------------------------------------------------------------------------
+
+3.7 compute_quality_metrics(qualities: np.ndarray) -> Dict[str, float]
+Zweck:
+  Berechnet statistische Kennzahlen für die Qualitätswerte (QUAL) einer
+  ausgewählten Top-N%-SNP-Gruppe.
+Input:
+  - qualities (np.ndarray): 1D-Array mit QUAL-Werten (float, NaN wird ignoriert).
+Output:
+  - Dict[str, float]: Dictionary mit 8 Kennzahlen (bei leeren Werten alle NaN):
+    * Mean_QUAL_TopN (float): Mittlerer QUAL-Wert der Top-N%-SNPs
+    * Median_QUAL (float): Median der QUAL-Werte
+    * Q1_QUAL (float): 25%-Perzentil der QUAL-Werte
+    * Q3_QUAL (float): 75%-Perzentil der QUAL-Werte
+    * IQR_QUAL (float): Interquartilsabstand (Q3 - Q1)
+    * STD_QUAL (float): Stichproben-Standardabweichung (ddof=1)
+    * Min_QUAL (float): Niedrigster QUAL-Wert
+    * Max_QUAL (float): Höchster QUAL-Wert
+
+--------------------------------------------------------------------------------
+
+3.8 analyze_snps(snp_df: pd.DataFrame, percentiles: List[int]) -> pd.DataFrame
+Zweck:
+  Hauptanalysefunktion. Gruppiert die extrahierten SNPs nach (Sample_ID, CHROM),
+  sortiert sie absteigend nach QUAL, wählt für jedes konfigurierte Perzentil
+  die besten N % der SNPs aus und aggregiert Distanz- und Qualitätsmetriken.
+Input:
+  - snp_df (pd.DataFrame): Rohdaten-DataFrame aus extract_snp_records().
+  - percentiles (List[int]): Liste der auszuwertenden Perzentile (z. B. [1..90]).
+Output:
+  - pd.DataFrame: Ergebnistabelle mit 20 Spalten:
+    ['Sample_ID', 'CHROM', 'Percentile_Threshold', 'Count_SNP_Dist',
+     'Mean_Abstand', 'Median_Abstand', 'Q1_Abstand', 'Q3_Abstand',
+     'IQR_Abstand', 'STD_Abstand', 'Min_Abstand', 'Max_Abstand',
+     'Mean_QUAL_TopN', 'Median_QUAL', 'Q1_QUAL', 'Q3_QUAL',
+     'IQR_QUAL', 'STD_QUAL', 'Min_QUAL', 'Max_QUAL'].
+
+--------------------------------------------------------------------------------
+
+3.9 plot_single_overview(results_df: pd.DataFrame, output_path: Path) -> None
+Zweck:
+  Erstellt einen kombinierten Übersichtsplot über alle Gruppen hinweg gegen den
+  Perzentil-Schwellenwert (x-Achse). Linke y-Achse zeigt Mean_Abstand,
+  Median_Abstand, Q1-Q3-Fläche und Mean +/- STD; rechte y-Achse zeigt
+  Mean_QUAL_TopN.
+Input:
+  - results_df (pd.DataFrame): Ergebnistabelle aus analyze_snps().
+  - output_path (Path): Speicherpfad für die PNG-Datei.
+Output:
+  - None (schreibt PNG-Bilddatei mit 300 DPI auf die Festplatte).
+
+--------------------------------------------------------------------------------
+
+3.10 plot_multi_grid(results_df: pd.DataFrame,
+                     n_cols: int,
+                     output_path: Path) -> None
+Zweck:
+  Erstellt eine Rastergrafik mit einem separaten Teilplot für jede Kombination
+  aus Sample_ID und CHROM (Mean, Median, Q1-Q3 und +/- STD der Distanzen).
+Input:
+  - results_df (pd.DataFrame): Ergebnistabelle aus analyze_snps().
+  - n_cols (int): Anzahl der Spalten im Plot-Raster (Standard: 4).
+  - output_path (Path): Speicherpfad für die PNG-Datei.
+Output:
+  - None (schreibt PNG-Bilddatei mit 300 DPI auf die Festplatte).
+
+--------------------------------------------------------------------------------
+
+3.11 plot_faceted_metrics(results_df: pd.DataFrame,
+                          output_path: str = "faceted_snp_analysis.png") -> None
+Zweck:
+  Erstellt einen 3-zeiligen Facetten-Plot (Zeile 1: Mean Quality, Zeile 2:
+  SNP-Count, Zeile 3: Mean Distance) mit einer Spalte pro Chromosom und
+  farblicher Codierung der einzelnen Proben (Sample_ID).
+Input:
+  - results_df (pd.DataFrame): Ergebnistabelle aus analyze_snps().
+  - output_path (str): Speicherpfad für die PNG-Datei.
+Output:
+  - None (schreibt PNG-Bilddatei mit 300 DPI und zeigt den Plot an).
+
+--------------------------------------------------------------------------------
+
+3.12 main() -> None
+Zweck:
+  Kommandozeilen-Einstiegspunkt (CLI). Parst Argumente über argparse, steuert
+  den gesamten Workflow von der VCF-Einlesung bis zum CSV- und PNG-Export.
+  (Hinweis: Wird im Jupyter-Notebook durch direkten Funktionsaufruf ersetzt.)
+Input:
+  - CLI-Argumente über sys.argv (vcf_file, -c, -o, --min-qual, --min-dp, --stream).
+Output:
+  - None (erzeugt CSV- und PNG-Dateien und gibt deren Pfade auf stdout aus).
+================================================================================
+```[cite: 1]
