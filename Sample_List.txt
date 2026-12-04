@@ -1,0 +1,9 @@
+FASQC			Sample_Alias	Name
+SRR1945590_1.fastq	5837		Bor-1
+SRR1945590_2.fastq	5837		Bor-1
+SRR1945757_1.fastq	6909		Col-0
+SRR1945757_2.fastq	6909		Col-0
+SRR1945758_1.fastq	6911		Cvi-0
+SRR1945758_2.fastq	6911		Cvi-0
+SRR1945869_1.fastq	7213		Ler-0
+SRR1945869_2.fastq	7213		Ler-0
