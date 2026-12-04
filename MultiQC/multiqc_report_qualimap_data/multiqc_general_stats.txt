@@ -1,0 +1,9 @@
+Sample	QualiMap_mqc-generalstats-qualimap-avg_gc	QualiMap_mqc-generalstats-qualimap-median_insert_size	QualiMap_mqc-generalstats-qualimap-1_x_pc	QualiMap_mqc-generalstats-qualimap-5_x_pc	QualiMap_mqc-generalstats-qualimap-10_x_pc	QualiMap_mqc-generalstats-qualimap-30_x_pc	QualiMap_mqc-generalstats-qualimap-50_x_pc	QualiMap_mqc-generalstats-qualimap-median_coverage	QualiMap_mqc-generalstats-qualimap-mean_coverage	QualiMap_mqc-generalstats-qualimap-general_error_rate	QualiMap_mqc-generalstats-qualimap-percentage_aligned	QualiMap_mqc-generalstats-qualimap-mapped_reads	QualiMap_mqc-generalstats-qualimap-total_reads
+SRR1945590									14.4697	1.23	92.11011049703775	18591653	20184161
+SRR1945590_stats	37.954071801654706	165	95.17576652873993	88.94592220317152	66.75093474119744	1.747407314574174	0.692773227090435	12					
+SRR1945757									18.2289	0.58	90.92733555968734	28705217	31569403
+SRR1945757_stats	37.639176960153975	331	99.81696627411526	99.01111782293151	87.82665415812829	0.9311397442076865	0.49043467114913164	15					
+SRR1945758									22.5606	1.92	67.86942650927887	31371792	46223747
+SRR1945758_stats	37.158722829605786	219	94.4826063825305	91.34044293157856	83.07828117400628	3.940295341658311	0.8667080588991279	16					
+SRR1945869									15.932	1.03	82.28006179169405	38054717	46250229
+SRR1945869_stats	36.776531635261414	410	94.89789145698364	91.36000458864254	74.87333896293657	1.791456503559807	0.6921999824954769	13					

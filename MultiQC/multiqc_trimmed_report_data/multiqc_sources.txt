@@ -1,0 +1,9 @@
+Module	Section	Sample Name	Source
+FastQC	all_sections	SRR1945590_1_paired	/home/dk/Snakemake/My_Vitural_Breeding_Garden/FastQC/SRR1945590_1_paired_fastqc.zip
+FastQC	all_sections	SRR1945590_2_paired	/home/dk/Snakemake/My_Vitural_Breeding_Garden/FastQC/SRR1945590_2_paired_fastqc.zip
+FastQC	all_sections	SRR1945869_1_paired	/home/dk/Snakemake/My_Vitural_Breeding_Garden/FastQC/SRR1945869_1_paired_fastqc.zip
+FastQC	all_sections	SRR1945869_2_paired	/home/dk/Snakemake/My_Vitural_Breeding_Garden/FastQC/SRR1945869_2_paired_fastqc.zip
+FastQC	all_sections	SRR1945757_1_paired	/home/dk/Snakemake/My_Vitural_Breeding_Garden/FastQC/SRR1945757_1_paired_fastqc.zip
+FastQC	all_sections	SRR1945757_2_paired	/home/dk/Snakemake/My_Vitural_Breeding_Garden/FastQC/SRR1945757_2_paired_fastqc.zip
+FastQC	all_sections	SRR1945758_1_paired	/home/dk/Snakemake/My_Vitural_Breeding_Garden/FastQC/SRR1945758_1_paired_fastqc.zip
+FastQC	all_sections	SRR1945758_2_paired	/home/dk/Snakemake/My_Vitural_Breeding_Garden/FastQC/SRR1945758_2_paired_fastqc.zip
