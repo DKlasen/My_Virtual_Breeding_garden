@@ -7,22 +7,12 @@ conda activate variant_call_env
 
 snakemake --cores -np --sdm conda
 
-snakemake -s variant_call.smk -c 1 -p FastQC/{Blood,Cheek}_PCR{1,2}_fastqc.zip --use-conda
 snakemake -s variant_call.smk -c 1 -p MultiQC/multiqc_report.html --use-conda
-snakemake -s variant_call.smk -c 1 -p Trimmed_data/{Blood,Cheek}_PCR{1,2}_trimmed.fastq --use-conda
-snakemake -s variant_call.smk -c 1 -p FastQC/{Blood,Cheek}_PCR{1,2}_trimmed_fastqc.zip --use-conda
 snakemake -s variant_call.smk -c 1 -p MultiQC/multiqc_trimmed_report.html --use-conda
-snakemake -s variant_call.smk -c 1 -p Alignment/{Blood,Cheek}_PCR{1,2}.bam --use-conda
-snakemake -s variant_call.smk -c 1 -p Alignment/{Blood,Cheek}_PCR{1,2}.sorted.bam --use-conda
-snakemake -s variant_call.smk --sdm conda --cores 1 -p Qualimap/{Cheek,Blood}_PCR{1,2}_stats
 snakemake -s variant_call.smk --sdm conda --cores 1 -p MultiQC/multiqc_report_qualimap.html
-snakemake -s variant_call.smk --sdm conda --cores 1 -p Alignment/{Cheek,Blood}_PCR{1,2}_filter.bam
-snakemake -s variant_call.smk --sdm conda --cores 1 -p Alignment/{Cheek,Blood}_PCR{1,2}_dup.bam
-snakemake -s variant_call.smk --sdm conda --cores 1 -p Qualimap/{Cheek,Blood}_PCR{1,2}_pp_stats/qualimapReport.html
 snakemake -s variant_call.smk --sdm conda --cores 1 -p MultiQC/multiqc_report_pp_qualimap.html
-snakemake -s variant_call.smk --sdm conda --cores 1 -p Alignment/{Cheek,Blood}_PCR{1,2}_dup.bam.bai
-snakemake -s variant_call.smk --sdm conda --cores 1 -p Ref_genom/chrM.fasta.fai
 snakemake -s variant_call.smk --sdm conda --cores 1 -p variant_call_freebayes/raw_variants.vcf
+snakemake -s variant_call.smk --use-conda --cores 4 -p variant_call_quality
 
 snakemake -s variant_call.smk --sdm conda -p -F -c 1
 
@@ -32,4 +22,4 @@ ps aux | grep snakemake
 snakemake -s variant_call.smk --unlock
 
 
-snakemake -s variant_call.smk --use-conda --cores 4 -p variant_call_quality
+
