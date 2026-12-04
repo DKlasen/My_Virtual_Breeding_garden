@@ -1,0 +1,4 @@
+1.	multiqc_report_data
+2.	multiqc_trimmed_report_data
+3.	multiqc_report_qualimap_data
+4.	multiqc_report_pp_qualimap_data
