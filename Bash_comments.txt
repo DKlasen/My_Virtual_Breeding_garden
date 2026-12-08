@@ -1,23 +1,44 @@
+# --- Projektverzeichnis & Ordnerstruktur ---
+# Hinweis: Ggf. auf das Verzeichnis-Setup-Skript aus dem README umstellen
 cd Variant_Call_exercise
-mkdir raw_data
-mkdir FastQC MultiQC Ref_genom Trimmed_data variant_call_freebayes
+mkdir raw_data FastQC MultiQC Ref_genom Trimmed_data variant_call_freebayes
+
+# --- Manuelle QC vorab (FastQC & MultiQC) ---
 fastqc raw_data/*.fastq -o FastQC/
 multiqc FastQC/*.zip -o MultiQC/
+
+# --- Conda-Umgebung aktivieren ---
 conda activate variant_call_env
 
-snakemake --cores -np --sdm conda
+# --- Dry-Run (Testlauf ohne Ausführung; Kernzahl angeben, z. B. 1 oder 4) ---
+snakemake -s variant_call.smk --cores 1 -np --sdm conda
 
+# --- Einzelne Targets / Pipeline-Schritte testen ---
+# MultiQC vor dem Trimmen
 snakemake -s variant_call.smk -c 1 -p MultiQC/multiqc_report.html --use-conda
+
+# MultiQC nach dem Trimmen
 snakemake -s variant_call.smk -c 1 -p MultiQC/multiqc_trimmed_report.html --use-conda
+
+# QualiMap nach dem Alignment
 snakemake -s variant_call.smk --sdm conda --cores 1 -p MultiQC/multiqc_report_qualimap.html
+
+# QualiMap nach dem Filtern der Duplikate (post-processing / pp)
 snakemake -s variant_call.smk --sdm conda --cores 1 -p MultiQC/multiqc_report_pp_qualimap.html
+
+# Variant Calling mit FreeBayes (Rohvarianten)
 snakemake -s variant_call.smk --sdm conda --cores 1 -p variant_call_freebayes/raw_variants.vcf
+
+# Qualitätsfilterung der Varianten (4 Kerne)
 snakemake -s variant_call.smk --use-conda --cores 4 -p variant_call_quality
 
+# --- Kompletten Workflow erzwingen (-F = force all) ---
 snakemake -s variant_call.smk --sdm conda -p -F -c 1
 
+# --- Workflow-Graph (DAG) als PDF exportieren ---
 snakemake -s variant_call.smk --dag | dot -Tpdf > dag1.pdf
 
+# --- Laufende Snakemake-Prozesse prüfen & Arbeitsverzeichnis entsperren ---
 ps aux | grep snakemake
 snakemake -s variant_call.smk --unlock
 
